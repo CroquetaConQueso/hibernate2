@@ -1,0 +1,12 @@
+<hibernate-mapping package="model">
+    <class name="Vehiculo" table="vehiculos">
+        <id name="id" column="id">
+            <generator class="assigned"/>
+        </id>
+        <property name="matricula" column="matricula" type="string" not-null="true"/>
+        <property name="marcaModelo" column="marca_modelo" type="string"/>
+        <property name="fechaCompra" column="fecha_compra" type="sql_date"/>
+        
+        <many-to-one name="cliente" class="Cliente" column="cliente_id" not-null="true"/>
+    </class>
+</hibernate-mapping>
