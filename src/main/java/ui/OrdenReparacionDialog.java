@@ -12,85 +12,69 @@ public class OrdenReparacionDialog extends JDialog {
     private boolean ok = false;
     private OrdenReparacion result;
 
-    private final JTextField txtId = new JTextField(20);
-    private final JTextField txtDesc = new JTextField(20);
-    private final JComboBox<String> comboEstado = new JComboBox<>(new String[]{"PENDIENTE", "EN_PROCESO", "FINALIZADA"});
-    private final JTextField txtFecha = new JTextField(20);
-    private final JComboBox<Vehiculo> comboVehiculo = new JComboBox<>();
+    private final JTextField txtId = new JTextField(15);
+    private final JTextField txtDesc = new JTextField(15);
+    private final JComboBox<String> cbEstado = new JComboBox<>(new String[]{"PENDIENTE", "EN_PROCESO", "FINALIZADA"});
+    private final JTextField txtFec = new JTextField(15);
+    private final JComboBox<Vehiculo> cbVeh = new JComboBox<>();
 
-    private final JButton btnGuardar = (JButton) UiTheme.primary("Guardar");
-    private final JButton btnCancelar = (JButton) UiTheme.neutral("Cancelar");
-
-    public OrdenReparacionDialog(Window owner, String title, OrdenReparacion o, ModoDialogo modo) {
-        super(owner, title, ModalityType.APPLICATION_MODAL);
-        setSize(500, 480);
-        setLocationRelativeTo(owner);
+    public OrdenReparacionDialog(Window w, String t, OrdenReparacion o, ModoDialogo m) {
+        super(w, t, ModalityType.APPLICATION_MODAL);
+        setSize(550, 450); setLocationRelativeTo(w);
         setLayout(new BorderLayout());
 
-        JPanel form = new JPanel(new GridBagLayout());
-        form.setBorder(new EmptyBorder(20, 20, 20, 20));
-        form.setBackground(UiTheme.BG_DARK); // Fondo Dark Mode
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(10, 5, 10, 5); gbc.fill = GridBagConstraints.HORIZONTAL;
+        JPanel p = new JPanel(new GridBagLayout());
+        p.setBackground(UiTheme.BG_DARK);
+        p.setBorder(new EmptyBorder(20, 40, 20, 40));
+        GridBagConstraints g = new GridBagConstraints();
+        g.insets = new Insets(10, 10, 10, 10); g.fill = GridBagConstraints.HORIZONTAL;
 
-        UiTheme.styleTextField(txtId); 
-        UiTheme.styleTextField(txtDesc); 
-        UiTheme.styleTextField(txtFecha);
+        UiTheme.styleTextField(txtId); UiTheme.styleTextField(txtDesc); UiTheme.styleTextField(txtFec);
         
-        // Carga de vehículos
-        new VehiculoDAO().listarTodos().forEach(comboVehiculo::addItem);
+        // Cargar vehículos
+        try { new VehiculoDAO().listarTodos().forEach(cbVeh::addItem); } catch(Exception e){}
 
-        // Añadimos campos con etiquetas en color ACCENT para legibilidad
-        addFormField(form, gbc, 0, "ID Orden:", txtId);
-        addFormField(form, gbc, 1, "Descripción:", txtDesc);
-        addFormField(form, gbc, 2, "Estado:", comboEstado);
-        addFormField(form, gbc, 3, "Fecha Entrada:", txtFecha);
-        addFormField(form, gbc, 4, "Vehículo:", comboVehiculo);
+        addF(p,g,0,"ID Orden:", txtId);
+        addF(p,g,1,"Descripción:", txtDesc);
+        addF(p,g,2,"Estado:", cbEstado);
+        addF(p,g,3,"Fecha (yyyy-mm-dd):", txtFec);
+        addF(p,g,4,"Vehículo:", cbVeh);
 
-        JPanel btns = new JPanel(new FlowLayout(FlowLayout.RIGHT, 20, 15));
-        btns.setBackground(UiTheme.BG_DARK);
-        btns.add(btnGuardar); btns.add(btnCancelar);
+        JPanel bts = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        bts.setBackground(UiTheme.BG_DARK);
+        JButton btnG = UiTheme.primary("Guardar");
+        JButton btnC = UiTheme.neutral("Cancelar");
+        bts.add(btnG); bts.add(btnC);
 
-        add(form, BorderLayout.CENTER); add(btns, BorderLayout.SOUTH);
+        add(p, BorderLayout.CENTER); add(bts, BorderLayout.SOUTH);
 
-        if (o != null) {
-            txtId.setText(String.valueOf(o.getId()));
-            txtDesc.setText(o.getDescripcion());
-            comboEstado.setSelectedItem(o.getEstado());
-            txtFecha.setText(o.getFechaEntrada().toString());
-            comboVehiculo.setSelectedItem(o.getVehiculo());
-            if (modo != ModoDialogo.NUEVO) txtId.setEnabled(false);
+        if(o != null) {
+            txtId.setText(""+o.getId()); txtDesc.setText(o.getDescripcion());
+            cbEstado.setSelectedItem(o.getEstado()); txtFec.setText(""+o.getFechaEntrada());
+            cbVeh.setSelectedItem(o.getVehiculo());
+            if(m != ModoDialogo.NUEVO) txtId.setEnabled(false);
         }
 
-        btnCancelar.addActionListener(e -> dispose());
-        btnGuardar.addActionListener(e -> onGuardar());
+        btnC.addActionListener(e -> dispose());
+        btnG.addActionListener(e -> {
+            try {
+                result = new OrdenReparacion(
+                    Integer.parseInt(txtId.getText()), 
+                    txtDesc.getText(), 
+                    (String)cbEstado.getSelectedItem(), 
+                    Date.valueOf(txtFec.getText()), 
+                    (Vehiculo)cbVeh.getSelectedItem()
+                );
+                ok = true; dispose();
+            } catch(Exception ex) { JOptionPane.showMessageDialog(this, "Error en datos: " + ex.getMessage()); }
+        });
     }
 
-    private void addFormField(JPanel p, GridBagConstraints c, int row, String lbl, JComponent f) {
-        c.gridy = row; c.gridx = 0; 
-        JLabel label = new JLabel(lbl);
-        label.setForeground(UiTheme.ACCENT); // Texto Cian sobre fondo Negro
-        p.add(label, c);
-        c.gridx = 1; p.add(f, c);
+    private void addF(JPanel p, GridBagConstraints g, int r, String s, JComponent c) {
+        g.gridy = r; g.gridx = 0; g.weightx = 0.3;
+        JLabel l = new JLabel(s); l.setForeground(UiTheme.ACCENT); p.add(l, g);
+        g.gridx = 1; g.weightx = 0.7; p.add(c, g);
     }
-
-    private void onGuardar() {
-        try {
-            // Utilizamos el constructor del modelo OrdenReparacion para asegurar la integridad
-            result = new OrdenReparacion(
-                Integer.parseInt(txtId.getText().trim()),
-                txtDesc.getText().trim(),
-                (String) comboEstado.getSelectedItem(),
-                Date.valueOf(txtFecha.getText().trim()),
-                (Vehiculo) comboVehiculo.getSelectedItem()
-            );
-            ok = true;
-            dispose();
-        } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, "Error: Verifique ID (numérico) y Fecha (yyyy-mm-dd).", "Validación", JOptionPane.ERROR_MESSAGE);
-        }
-    }
-
     public boolean isOk() { return ok; }
     public OrdenReparacion getOrden() { return result; }
 }

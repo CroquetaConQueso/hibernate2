@@ -11,64 +11,69 @@ import java.sql.Date;
 public class VehiculoDialog extends JDialog {
     private boolean ok = false;
     private Vehiculo result;
-    private final JComboBox<Cliente> comboCliente = new JComboBox<>();
-    private final JTextField txtId = new JTextField(20), txtMat = new JTextField(20), txtMod = new JTextField(20), txtFec = new JTextField(20);
+    
+    private final JTextField txtId = new JTextField(15);
+    private final JTextField txtMat = new JTextField(15);
+    private final JTextField txtMod = new JTextField(15);
+    private final JTextField txtFec = new JTextField(15);
+    private final JComboBox<Cliente> cbCli = new JComboBox<>();
 
-    public VehiculoDialog(Window owner, String title, Vehiculo v, ModoDialogo modo) {
-        super(owner, title, ModalityType.APPLICATION_MODAL);
-        setSize(500, 450); setLocationRelativeTo(owner);
+    public VehiculoDialog(Window w, String t, Vehiculo v, ModoDialogo m) {
+        super(w, t, ModalityType.APPLICATION_MODAL);
+        setSize(550, 450); setLocationRelativeTo(w);
         setLayout(new BorderLayout());
 
-        JPanel form = new JPanel(new GridBagLayout());
-        form.setBorder(new EmptyBorder(20, 20, 20, 20));
-        form.setBackground(UiTheme.BG_DARK);
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(8, 5, 8, 5); gbc.fill = GridBagConstraints.HORIZONTAL;
+        JPanel p = new JPanel(new GridBagLayout());
+        p.setBackground(UiTheme.BG_DARK);
+        p.setBorder(new EmptyBorder(20, 40, 20, 40));
+        GridBagConstraints g = new GridBagConstraints();
+        g.insets = new Insets(10, 10, 10, 10); g.fill = GridBagConstraints.HORIZONTAL;
 
-        UiTheme.styleTextField(txtId); UiTheme.styleTextField(txtMat); 
+        UiTheme.styleTextField(txtId); UiTheme.styleTextField(txtMat);
         UiTheme.styleTextField(txtMod); UiTheme.styleTextField(txtFec);
 
-        new ClienteDAO().listarTodos().forEach(comboCliente::addItem);
+        // Cargar clientes
+        try { new ClienteDAO().listarTodos().forEach(cbCli::addItem); } catch(Exception e){}
 
-        addFormField(form, gbc, 0, "ID Vehículo:", txtId);
-        addFormField(form, gbc, 1, "Matrícula:", txtMat);
-        addFormField(form, gbc, 2, "Marca/Modelo:", txtMod);
-        addFormField(form, gbc, 3, "Fecha Compra:", txtFec);
-        addFormField(form, gbc, 4, "Propietario:", comboCliente);
+        addF(p,g,0,"ID Vehículo:", txtId);
+        addF(p,g,1,"Matrícula:", txtMat);
+        addF(p,g,2,"Marca/Modelo:", txtMod);
+        addF(p,g,3,"Fecha (yyyy-mm-dd):", txtFec);
+        addF(p,g,4,"Dueño:", cbCli);
 
-        JPanel btns = new JPanel(new FlowLayout(FlowLayout.RIGHT, 15, 10));
-        btns.setBackground(UiTheme.BG_DARK);
-        JButton btnG = (JButton) UiTheme.primary("Guardar");
-        JButton btnC = (JButton) UiTheme.neutral("Cancelar");
-        btns.add(btnG); btns.add(btnC);
+        JPanel bts = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        bts.setBackground(UiTheme.BG_DARK);
+        JButton btnG = UiTheme.primary("Guardar");
+        JButton btnC = UiTheme.neutral("Cancelar");
+        bts.add(btnG); bts.add(btnC);
 
-        add(form, BorderLayout.CENTER); add(btns, BorderLayout.SOUTH);
+        add(p, BorderLayout.CENTER); add(bts, BorderLayout.SOUTH);
 
-        if (v != null) {
-            txtId.setText(String.valueOf(v.getId()));
-            txtMat.setText(v.getMatricula());
-            txtMod.setText(v.getMarcaModelo());
-            txtFec.setText(v.getFechaCompra().toString());
-            comboCliente.setSelectedItem(v.getCliente());
-            if (modo != ModoDialogo.NUEVO) txtId.setEnabled(false);
+        if(v != null) {
+            txtId.setText(""+v.getId()); txtMat.setText(v.getMatricula());
+            txtMod.setText(v.getMarcaModelo()); txtFec.setText(""+v.getFechaCompra());
+            cbCli.setSelectedItem(v.getCliente());
+            if(m != ModoDialogo.NUEVO) txtId.setEnabled(false);
+        }
+        if(m == ModoDialogo.VER) {
+            txtMat.setEditable(false); txtMod.setEditable(false); txtFec.setEditable(false);
+            cbCli.setEnabled(false); btnG.setVisible(false);
         }
 
         btnC.addActionListener(e -> dispose());
         btnG.addActionListener(e -> {
             try {
-                result = new Vehiculo(Integer.parseInt(txtId.getText().trim()), txtMat.getText().trim(), txtMod.getText().trim(), Date.valueOf(txtFec.getText().trim()), (Cliente) comboCliente.getSelectedItem());
+                result = new Vehiculo(Integer.parseInt(txtId.getText()), txtMat.getText(), txtMod.getText(), Date.valueOf(txtFec.getText()), (Cliente)cbCli.getSelectedItem());
                 ok = true; dispose();
-            } catch (Exception ex) { JOptionPane.showMessageDialog(this, "Datos inválidos."); }
+            } catch(Exception ex) { JOptionPane.showMessageDialog(this, "Datos inválidos: " + ex.getMessage()); }
         });
     }
 
-    private void addFormField(JPanel p, GridBagConstraints c, int row, String lbl, JComponent f) {
-        c.gridy = row; c.gridx = 0; 
-        JLabel label = new JLabel(lbl); label.setForeground(UiTheme.ACCENT);
-        p.add(label, c);
-        c.gridx = 1; p.add(f, c);
+    private void addF(JPanel p, GridBagConstraints g, int r, String s, JComponent c) {
+        g.gridy = r; g.gridx = 0; g.weightx = 0.3;
+        JLabel l = new JLabel(s); l.setForeground(UiTheme.ACCENT); p.add(l, g);
+        g.gridx = 1; g.weightx = 0.7; p.add(c, g);
     }
-
     public boolean isOk() { return ok; }
     public Vehiculo getVehiculo() { return result; }
 }

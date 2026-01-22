@@ -8,63 +8,56 @@ import java.sql.Date;
 
 public class ClienteDialog extends JDialog {
     private boolean ok = false;
-    private Cliente result;
+    private Cliente res;
+    private final JTextField fId = new JTextField(15);
+    private final JTextField fNom = new JTextField(15);
+    private final JTextField fFec = new JTextField(15);
 
-    private final JTextField txtId = new JTextField(20);
-    private final JTextField txtNombre = new JTextField(20);
-    private final JTextField txtFecha = new JTextField(20);
-
-    public ClienteDialog(Window owner, String title, Cliente c, ModoDialogo modo) {
-        super(owner, title, ModalityType.APPLICATION_MODAL);
-        setSize(450, 350);
-        setLocationRelativeTo(owner);
+    public ClienteDialog(Window w, String t, Cliente c, ModoDialogo m) {
+        super(w, t, ModalityType.APPLICATION_MODAL);
+        setSize(500, 400); setLocationRelativeTo(w);
         setLayout(new BorderLayout());
 
-        JPanel form = new JPanel(new GridLayout(3, 2, 10, 20));
-        form.setBorder(new EmptyBorder(30, 30, 30, 30));
-        form.setBackground(UiTheme.BG_DARK);
+        JPanel p = new JPanel(new GridBagLayout());
+        p.setBackground(UiTheme.BG_DARK);
+        p.setBorder(new EmptyBorder(20, 40, 20, 40));
+        GridBagConstraints g = new GridBagConstraints();
+        g.insets = new Insets(10, 10, 10, 10); g.fill = GridBagConstraints.HORIZONTAL;
 
-        UiTheme.styleTextField(txtId); 
-        UiTheme.styleTextField(txtNombre); 
-        UiTheme.styleTextField(txtFecha);
+        UiTheme.styleTextField(fId); UiTheme.styleTextField(fNom); UiTheme.styleTextField(fFec);
 
-        JLabel l1 = new JLabel("ID Cliente:"); l1.setForeground(UiTheme.ACCENT);
-        JLabel l2 = new JLabel("Nombre Completo:"); l2.setForeground(UiTheme.ACCENT);
-        JLabel l3 = new JLabel("Fecha Alta (yyyy-mm-dd):"); l3.setForeground(UiTheme.ACCENT);
+        addF(p,g,0,"ID:", fId); addF(p,g,1,"Nombre:", fNom); addF(p,g,2,"Alta (yyyy-mm-dd):", fFec);
 
-        form.add(l1); form.add(txtId);
-        form.add(l2); form.add(txtNombre);
-        form.add(l3); form.add(txtFecha);
+        JPanel bts = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        bts.setBackground(UiTheme.BG_DARK);
+        JButton btnG = UiTheme.primary("Guardar");
+        JButton btnC = UiTheme.neutral("Cancelar");
+        bts.add(btnG); bts.add(btnC);
 
-        JPanel btns = new JPanel(new FlowLayout(FlowLayout.RIGHT, 20, 15));
-        btns.setBackground(UiTheme.BG_DARK);
-        
-        JButton btnG = (JButton) UiTheme.primary("Guardar");
-        JButton btnC = (JButton) UiTheme.neutral("Cancelar");
-        btns.add(btnG); btns.add(btnC);
+        add(p, BorderLayout.CENTER); add(bts, BorderLayout.SOUTH);
 
-        add(form, BorderLayout.CENTER);
-        add(btns, BorderLayout.SOUTH);
-
-        if (c != null) {
-            txtId.setText(String.valueOf(c.getId()));
-            txtNombre.setText(c.getNombre());
-            txtFecha.setText(c.getFechaAlta().toString());
-            if (modo != ModoDialogo.NUEVO) txtId.setEnabled(false);
+        if(c != null) {
+            fId.setText(""+c.getId()); fNom.setText(c.getNombre()); fFec.setText(""+c.getFechaAlta());
+            if(m != ModoDialogo.NUEVO) fId.setEnabled(false);
+        }
+        if(m == ModoDialogo.VER) {
+            fNom.setEditable(false); fFec.setEditable(false); btnG.setVisible(false);
         }
 
         btnC.addActionListener(e -> dispose());
         btnG.addActionListener(e -> {
             try {
-                result = new Cliente(Integer.parseInt(txtId.getText().trim()), txtNombre.getText().trim(), Date.valueOf(txtFecha.getText().trim()));
-                ok = true;
-                dispose();
-            } catch (Exception ex) {
-                JOptionPane.showMessageDialog(this, "Datos inválidos. Formato fecha: yyyy-mm-dd", "Error", JOptionPane.ERROR_MESSAGE);
-            }
+                res = new Cliente(Integer.parseInt(fId.getText()), fNom.getText(), Date.valueOf(fFec.getText()));
+                ok = true; dispose();
+            } catch(Exception ex) { JOptionPane.showMessageDialog(this, "Datos erróneos."); }
         });
     }
 
+    private void addF(JPanel p, GridBagConstraints g, int r, String s, JComponent c) {
+        g.gridy = r; g.gridx = 0; g.weightx = 0.3;
+        JLabel l = new JLabel(s); l.setForeground(UiTheme.ACCENT); p.add(l, g);
+        g.gridx = 1; g.weightx = 0.7; p.add(c, g);
+    }
     public boolean isOk() { return ok; }
-    public Cliente getCliente() { return result; }
+    public Cliente getCliente() { return res; }
 }

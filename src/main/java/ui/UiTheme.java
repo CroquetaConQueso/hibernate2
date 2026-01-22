@@ -8,44 +8,62 @@ import java.awt.*;
 public final class UiTheme {
     private UiTheme() {}
 
-    // Paleta Carbon Dark (Contraste Premium)
-    public static final Color BG_DARK    = new Color(18, 18, 18);  // Fondo principal
-    public static final Color SURFACE    = new Color(30, 30, 30);  // Tarjetas y Tablas
-    public static final Color TEXT_MAIN  = new Color(224, 224, 224); // Texto nítido
-    public static final Color ACCENT     = new Color(3, 218, 198);   // Teal (Cian) para acciones
-    public static final Color BORDER     = new Color(50, 50, 50);    // Bordes discretos
-    public static final Color DANGER     = new Color(207, 102, 121); // Rosa/Rojo suave para alertas
+    // Paleta Carbon High-Contrast
+    public static final Color BG_DARK    = new Color(15, 15, 15);     // Fondo negro mate
+    public static final Color SURFACE    = new Color(30, 30, 30);     // Gris oscuro para paneles
+    public static final Color TEXT_MAIN  = new Color(240, 240, 240);  // Blanco brillante
+    public static final Color ACCENT     = new Color(0, 255, 204);    // Cian Neón (Focos/Bordes)
+    public static final Color DANGER     = new Color(255, 60, 60);    // Rojo Intenso
+    public static final Color NEUTRAL    = new Color(255, 255, 0);    // Amarillo Neón
 
     public static void install() {
-        try { 
-            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName()); 
-        } catch (Exception ignored) {}
+        try { UIManager.setLookAndFeel(UIManager.getCrossPlatformLookAndFeelClassName()); } catch (Exception ignored) {}
         
         UIManager.put("Panel.background", BG_DARK);
         UIManager.put("Label.foreground", TEXT_MAIN);
+        UIManager.put("Label.font", new Font("Segoe UI", Font.BOLD, 12));
+        
         UIManager.put("Table.background", SURFACE);
         UIManager.put("Table.foreground", TEXT_MAIN);
-        UIManager.put("Table.gridColor", BORDER);
         UIManager.put("Table.selectionBackground", ACCENT);
         UIManager.put("Table.selectionForeground", Color.BLACK);
+        UIManager.put("Table.gridColor", Color.GRAY);
+        
+        UIManager.put("CheckBox.background", BG_DARK);
+        UIManager.put("CheckBox.foreground", ACCENT);
+        UIManager.put("CheckBox.focus", ACCENT);
+        
+        UIManager.put("ComboBox.background", SURFACE);
+        UIManager.put("ComboBox.foreground", TEXT_MAIN);
+        UIManager.put("ComboBox.selectionBackground", ACCENT);
+        UIManager.put("ComboBox.selectionForeground", Color.BLACK);
         
         UIManager.put("TabbedPane.background", SURFACE);
         UIManager.put("TabbedPane.foreground", TEXT_MAIN);
         UIManager.put("TabbedPane.selected", ACCENT);
+        
+        UIManager.put("OptionPane.background", BG_DARK);
+        UIManager.put("OptionPane.messageForeground", TEXT_MAIN);
     }
 
     public static void styleTextField(JTextField f) {
-        f.setBackground(SURFACE);
+        f.setBackground(new Color(45, 45, 45));
         f.setForeground(TEXT_MAIN);
         f.setCaretColor(ACCENT);
-        f.setBorder(BorderFactory.createLineBorder(BORDER));
+        f.setFont(new Font("Consolas", Font.PLAIN, 14));
+        f.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(ACCENT, 1),
+            BorderFactory.createEmptyBorder(5, 5, 5, 5)
+        ));
     }
 
     public static void centerTableCells(JTable t) {
         DefaultTableCellRenderer r = new DefaultTableCellRenderer();
         r.setHorizontalAlignment(JLabel.CENTER);
         for (int i = 0; i < t.getColumnCount(); i++) {
-            if (t.getColumnClass(i) != Boolean.class) t.getColumnModel().getColumn(i).setCellRenderer(r);
+            if (t.getColumnClass(i) != Boolean.class) {
+                t.getColumnModel().getColumn(i).setCellRenderer(r);
+            }
         }
     }
 
@@ -53,20 +71,26 @@ public final class UiTheme {
         JTableHeader h = t.getTableHeader();
         h.setBackground(Color.BLACK);
         h.setForeground(ACCENT);
-        h.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        h.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        h.setBorder(BorderFactory.createMatteBorder(0, 0, 2, 0, ACCENT));
     }
 
-    // Botones con estilo moderno y contraste claro
-    public static Component primary(String t) { return createBtn(t, ACCENT, Color.BLACK); }
-    public static Component danger(String t) { return createBtn(t, DANGER, Color.BLACK); }
-    public static Component neutral(String t) { return createBtn(t, BORDER, TEXT_MAIN); }
+    // Botones con texto forzado a Negro/Blanco para contraste absoluto
+    public static JButton primary(String t) { return createBtn(t, ACCENT, Color.BLACK); }
+    public static JButton danger(String t) { return createBtn(t, DANGER, Color.WHITE); }
+    public static JButton neutral(String t) { return createBtn(t, NEUTRAL, Color.BLACK); }
 
     private static JButton createBtn(String t, Color bg, Color fg) {
         JButton b = new JButton(t);
         b.setBackground(bg);
         b.setForeground(fg);
+        b.setFont(new Font("Segoe UI", Font.BOLD, 12));
         b.setFocusPainted(false);
-        b.setBorder(BorderFactory.createEmptyBorder(8, 15, 8, 15));
+        b.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(Color.WHITE, 1),
+            BorderFactory.createEmptyBorder(8, 16, 8, 16)
+        ));
+        b.setCursor(new Cursor(Cursor.HAND_CURSOR));
         return b;
     }
 }
