@@ -5,8 +5,8 @@
         </id>
         <property name="matricula" column="matricula" type="string" not-null="true"/>
         <property name="marcaModelo" column="marca_modelo" type="string"/>
-        <property name="fechaCompra" column="fecha_compra" type="sql_date"/>
+        <property name="fechaCompra" column="fecha_compra" type="date"/>
         
-        <many-to-one name="cliente" class="Cliente" column="cliente_id" not-null="true"/>
+        <many-to-one name="cliente" class="Cliente" column="cliente_id" not-null="true" lazy="false"/>
     </class>
 </hibernate-mapping>

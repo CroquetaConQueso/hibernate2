@@ -24,17 +24,23 @@ public class VehiculosPanel extends JPanel {
     private final JCheckBox chkSelectAll = new JCheckBox("Seleccionar todo");
 
     public VehiculosPanel() {
-        setLayout(new BorderLayout(10, 10));
-        setBackground(UiTheme.PANEL);
+        setLayout(new BorderLayout(15, 15));
+        setBackground(UiTheme.BG_DARK);
+        setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        
         UiTheme.styleTextField(txtBuscar);
+        chkSelectAll.setForeground(UiTheme.ACCENT);
 
-        JPanel top = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 10));
-        top.setBackground(UiTheme.PANEL);
-        top.add(new JLabel("Matrícula/Modelo:"));
-        top.add(txtBuscar); top.add(btnBuscar); top.add(btnRefrescar); top.add(chkSelectAll);
+        // Barra superior
+        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 10));
+        top.setBackground(UiTheme.BG_DARK);
+        JLabel lbl = new JLabel("Matrícula/Modelo:");
+        lbl.setForeground(UiTheme.ACCENT);
+        top.add(lbl); top.add(txtBuscar); top.add(btnBuscar); top.add(btnRefrescar); top.add(chkSelectAll);
 
+        // Barra de acciones
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 10));
-        actions.setBackground(UiTheme.PANEL);
+        actions.setBackground(UiTheme.BG_DARK);
         actions.add(btnNuevo); actions.add(btnEditar); actions.add(btnEliminar); actions.add(btnVerSel);
 
         JPanel north = new JPanel(new BorderLayout());
@@ -42,12 +48,16 @@ public class VehiculosPanel extends JPanel {
         add(north, BorderLayout.NORTH);
 
         table = new JTable(model);
-        table.setRowHeight(28);
+        table.setRowHeight(30);
         UiTheme.forceTableHeaderStyle(table);
         UiTheme.centerTableCells(table);
         table.getColumnModel().getColumn(0).setCellRenderer(table.getDefaultRenderer(Boolean.class));
 
-        add(new JScrollPane(table), BorderLayout.CENTER);
+        JScrollPane scroll = new JScrollPane(table);
+        scroll.getViewport().setBackground(UiTheme.SURFACE);
+        scroll.setBorder(BorderFactory.createLineBorder(UiTheme.BORDER));
+        add(scroll, BorderLayout.CENTER);
+
         wireEvents();
         cargarTodos();
     }
@@ -57,20 +67,43 @@ public class VehiculosPanel extends JPanel {
         btnBuscar.addActionListener(e -> cargarLista(dao.buscar(txtBuscar.getText())));
         chkSelectAll.addActionListener(e -> model.setAllSelected(chkSelectAll.isSelected()));
         
+        btnNuevo.addActionListener(e -> {
+            VehiculoDialog dlg = new VehiculoDialog(SwingUtilities.getWindowAncestor(this), "Alta de Vehículo", null, ModoDialogo.NUEVO);
+            dlg.setVisible(true);
+            if (dlg.isOk()) { dao.insertar(dlg.getVehiculo()); cargarTodos(); }
+        });
+
+        btnEditar.addActionListener(e -> {
+            int row = table.getSelectedRow();
+            if (row >= 0) {
+                Vehiculo sel = model.getAt(row);
+                VehiculoDialog dlg = new VehiculoDialog(SwingUtilities.getWindowAncestor(this), "Editar Vehículo", sel, ModoDialogo.EDITAR);
+                dlg.setVisible(true);
+                if (dlg.isOk()) { dao.actualizar(dlg.getVehiculo()); cargarTodos(); }
+            }
+        });
+
+        btnEliminar.addActionListener(e -> {
+            List<Vehiculo> s = model.getSelectedRows();
+            if (s.isEmpty()) return;
+            if (JOptionPane.showConfirmDialog(this, "¿Eliminar " + s.size() + " vehículos?", "Baja", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
+                s.forEach(v -> dao.borrarPorId(v.getId()));
+                cargarTodos();
+            }
+        });
+
         btnVerSel.addActionListener(e -> {
             List<Vehiculo> s = model.getSelectedRows();
-            if (!s.isEmpty()) mostrarResumen(s);
+            if (!s.isEmpty()) {
+                VehiculosTableModel sm = new VehiculosTableModel();
+                sm.setData(s);
+                JTable st = new JTable(sm);
+                st.getColumnModel().removeColumn(st.getColumnModel().getColumn(0));
+                UiTheme.forceTableHeaderStyle(st);
+                UiTheme.centerTableCells(st);
+                JOptionPane.showMessageDialog(this, new JScrollPane(st), "Resumen", JOptionPane.PLAIN_MESSAGE);
+            }
         });
-    }
-
-    private void mostrarResumen(List<Vehiculo> lista) {
-        VehiculosTableModel sm = new VehiculosTableModel();
-        sm.setData(lista);
-        JTable st = new JTable(sm);
-        st.getColumnModel().removeColumn(st.getColumnModel().getColumn(0));
-        UiTheme.forceTableHeaderStyle(st);
-        UiTheme.centerTableCells(st);
-        JOptionPane.showMessageDialog(this, new JScrollPane(st), "Resumen Selección", JOptionPane.PLAIN_MESSAGE);
     }
 
     private void cargarTodos() { cargarLista(dao.listarTodos()); }
@@ -82,36 +115,37 @@ public class VehiculosPanel extends JPanel {
     }
 
     private static class VehiculosTableModel extends AbstractTableModel {
-        private final String[] cols = {"Sel", "ID", "Matrícula", "Marca/Modelo", "Dueño"};
+        private final String[] cols = {"Sel", "ID", "Matrícula", "Modelo", "Dueño"};
         private final List<Row> rows = new ArrayList<>();
-        private static class Row { boolean selected; Vehiculo v; Row(Vehiculo v) { this.v = v; } }
+        private static class Row { boolean s; Vehiculo v; Row(Vehiculo v) { this.v = v; } }
         public void setData(List<Vehiculo> data) {
             rows.clear();
             if (data != null) for (Vehiculo v : data) rows.add(new Row(v));
             fireTableDataChanged();
         }
+        public Vehiculo getAt(int r) { return rows.get(r).v; }
         public List<Vehiculo> getSelectedRows() {
             List<Vehiculo> out = new ArrayList<>();
-            for (Row r : rows) if (r.selected) out.add(r.v);
+            for (Row r : rows) if (r.s) out.add(r.v);
             return out;
         }
-        public void setAllSelected(boolean s) { for (Row r : rows) r.selected = s; fireTableDataChanged(); }
+        public void setAllSelected(boolean s) { for (Row r : rows) r.s = s; fireTableDataChanged(); }
         @Override public int getRowCount() { return rows.size(); }
         @Override public int getColumnCount() { return cols.length; }
         @Override public String getColumnName(int c) { return cols[c]; }
-        @Override public Class<?> getColumnClass(int c) { return c == 0 ? Boolean.class : (c == 1 ? Integer.class : String.class); }
+        @Override public Class<?> getColumnClass(int c) { return c == 0 ? Boolean.class : String.class; }
         @Override public boolean isCellEditable(int r, int c) { return c == 0; }
         @Override public Object getValueAt(int r, int c) {
             Vehiculo obj = rows.get(r).v;
             switch (c) {
-                case 0: return rows.get(r).selected;
+                case 0: return rows.get(r).s;
                 case 1: return obj.getId();
                 case 2: return obj.getMatricula();
                 case 3: return obj.getMarcaModelo();
-                case 4: return obj.getCliente().getNombre();
+                case 4: return obj.getCliente() != null ? obj.getCliente().getNombre() : "S/A";
                 default: return null;
             }
         }
-        @Override public void setValueAt(Object v, int r, int c) { if (c == 0) { rows.get(r).selected = (Boolean) v; fireTableCellUpdated(r, c); } }
+        @Override public void setValueAt(Object v, int r, int c) { if (c == 0) { rows.get(r).s = (Boolean) v; fireTableCellUpdated(r, c); } }
     }
 }

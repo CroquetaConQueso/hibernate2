@@ -19,6 +19,8 @@ public class OrdenReparacion implements Serializable {
     @Pattern(regexp = "PENDIENTE|EN_PROCESO|FINALIZADA")
     private String estado;
 
+    // ✅ Mapeo explícito a la columna de la base de datos
+    @Column(name = "fecha_entrada")
     @NotNull(message = "La fecha de entrada es obligatoria")
     private Date fechaEntrada;
 
@@ -26,7 +28,6 @@ public class OrdenReparacion implements Serializable {
     @JoinColumn(name = "vehiculo_id")
     @NotNull(message = "La orden debe asociarse a un vehículo")
     private Vehiculo vehiculo;
-
     public OrdenReparacion() {}
 
     public OrdenReparacion(int id, String descripcion, String estado, Date fechaEntrada, Vehiculo vehiculo) {

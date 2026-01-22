@@ -14,30 +14,34 @@ public class ClienteDialog extends JDialog {
     private final JTextField txtNombre = new JTextField(20);
     private final JTextField txtFecha = new JTextField(20);
 
-    private final JButton btnGuardar = (JButton) UiTheme.primary("Guardar");
-    private final JButton btnCancelar = (JButton) UiTheme.neutral("Cancelar");
-
     public ClienteDialog(Window owner, String title, Cliente c, ModoDialogo modo) {
         super(owner, title, ModalityType.APPLICATION_MODAL);
         setSize(450, 350);
         setLocationRelativeTo(owner);
         setLayout(new BorderLayout());
 
-        JPanel form = new JPanel(new GridBagLayout());
-        form.setBorder(new EmptyBorder(20, 20, 20, 20));
-        form.setBackground(UiTheme.PANEL);
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(10, 5, 10, 5); gbc.fill = GridBagConstraints.HORIZONTAL;
+        JPanel form = new JPanel(new GridLayout(3, 2, 10, 20));
+        form.setBorder(new EmptyBorder(30, 30, 30, 30));
+        form.setBackground(UiTheme.BG_DARK);
 
-        UiTheme.styleTextField(txtId); UiTheme.styleTextField(txtNombre); UiTheme.styleTextField(txtFecha);
+        UiTheme.styleTextField(txtId); 
+        UiTheme.styleTextField(txtNombre); 
+        UiTheme.styleTextField(txtFecha);
 
-        addFormField(form, gbc, 0, "ID Cliente:", txtId);
-        addFormField(form, gbc, 1, "Nombre:", txtNombre);
-        addFormField(form, gbc, 2, "Fecha Alta (yyyy-mm-dd):", txtFecha);
+        JLabel l1 = new JLabel("ID Cliente:"); l1.setForeground(UiTheme.ACCENT);
+        JLabel l2 = new JLabel("Nombre Completo:"); l2.setForeground(UiTheme.ACCENT);
+        JLabel l3 = new JLabel("Fecha Alta (yyyy-mm-dd):"); l3.setForeground(UiTheme.ACCENT);
 
-        JPanel btns = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 10));
-        btns.setBackground(UiTheme.PANEL);
-        btns.add(btnGuardar); btns.add(btnCancelar);
+        form.add(l1); form.add(txtId);
+        form.add(l2); form.add(txtNombre);
+        form.add(l3); form.add(txtFecha);
+
+        JPanel btns = new JPanel(new FlowLayout(FlowLayout.RIGHT, 20, 15));
+        btns.setBackground(UiTheme.BG_DARK);
+        
+        JButton btnG = (JButton) UiTheme.primary("Guardar");
+        JButton btnC = (JButton) UiTheme.neutral("Cancelar");
+        btns.add(btnG); btns.add(btnC);
 
         add(form, BorderLayout.CENTER);
         add(btns, BorderLayout.SOUTH);
@@ -49,32 +53,16 @@ public class ClienteDialog extends JDialog {
             if (modo != ModoDialogo.NUEVO) txtId.setEnabled(false);
         }
 
-        if (modo == ModoDialogo.VER) {
-            txtNombre.setEditable(false); txtFecha.setEditable(false);
-            btnGuardar.setVisible(false);
-        }
-
-        btnCancelar.addActionListener(e -> dispose());
-        btnGuardar.addActionListener(e -> onGuardar());
-    }
-
-    private void addFormField(JPanel p, GridBagConstraints c, int row, String lbl, JComponent f) {
-        c.gridy = row; c.gridx = 0; p.add(new JLabel(lbl), c);
-        c.gridx = 1; p.add(f, c);
-    }
-
-    private void onGuardar() {
-        try {
-            result = new Cliente(
-                Integer.parseInt(txtId.getText().trim()),
-                txtNombre.getText().trim(),
-                Date.valueOf(txtFecha.getText().trim())
-            );
-            ok = true;
-            dispose();
-        } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, "Error: Verifique el formato de ID (número) y Fecha (yyyy-mm-dd).");
-        }
+        btnC.addActionListener(e -> dispose());
+        btnG.addActionListener(e -> {
+            try {
+                result = new Cliente(Integer.parseInt(txtId.getText().trim()), txtNombre.getText().trim(), Date.valueOf(txtFecha.getText().trim()));
+                ok = true;
+                dispose();
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(this, "Datos inválidos. Formato fecha: yyyy-mm-dd", "Error", JOptionPane.ERROR_MESSAGE);
+            }
+        });
     }
 
     public boolean isOk() { return ok; }

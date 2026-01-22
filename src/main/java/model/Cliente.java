@@ -18,6 +18,7 @@ public class Cliente implements Serializable {
     @Size(max = 50, message = "El nombre no puede superar los 50 caracteres")
     private String nombre;
 
+    @Column(name = "fecha_alta") // ✅ Soluciona el error Unknown column 'fechaAlta'
     @NotNull(message = "La fecha de alta es obligatoria")
     private Date fechaAlta;
 
